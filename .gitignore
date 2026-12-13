@@ -1,0 +1,33 @@
+# Gradle
+build/
+.gradle/
+
+# Runtime
+run/
+logs/
+*.log
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Generated Minecraft sources
+paper-api/
+paper-server/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build output
+out/
+bin/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
