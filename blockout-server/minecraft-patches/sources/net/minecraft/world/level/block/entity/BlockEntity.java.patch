@@ -1,0 +1,47 @@
+--- a/net/minecraft/world/level/block/entity/BlockEntity.java
++++ b/net/minecraft/world/level/block/entity/BlockEntity.java
+@@ -52,6 +_,7 @@
+     protected boolean remove;
+     private BlockState blockState;
+     private DataComponentMap components = DataComponentMap.EMPTY;
++    public boolean blockout$isValid; // BLOCKOUT - optimize block entities
+ 
+     // Folia start - region threading
+     public void updateTicks(final long fromTickOffset, final long fromRedstoneTimeOffset) {
+@@ -65,6 +_,7 @@
+         this.validateBlockState(blockState);
+         this.blockState = blockState;
+         this.persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY); // Paper - always init
++        this.blockout$isValid = type.isValid(blockState); // BLOCKOUT - optimize block entities
+     }
+ 
+     private void validateBlockState(final BlockState blockState) {
+@@ -219,6 +_,11 @@
+             if (IGNORE_TILE_UPDATES.get().booleanValue()) return; // Paper - Perf: Optimize Hoppers // Folia - region threading
+             setChanged(this.level, this.worldPosition, this.blockState);
+         }
++        // BLOCKOUT start - block entity sleeping
++        if (this instanceof io.hytoko.world.block.SleepingBlockEntity sleeping) {
++            sleeping.onChange();
++        }
++        // BLOCKOUT end - block entity sleeping
+     }
+ 
+     protected static void setChanged(final Level level, final BlockPos worldPosition, final BlockState blockState) {
+@@ -294,6 +_,7 @@
+     public void setBlockState(final BlockState blockState) {
+         this.validateBlockState(blockState);
+         this.blockState = blockState;
++        this.blockout$isValid = this.type.isValid(blockState); // BLOCKOUT - optimize block entities
+     }
+ 
+     protected void applyImplicitComponents(final DataComponentGetter components) {
+@@ -371,7 +_,7 @@
+ 
+     // CraftBukkit start - add method
+     public org.bukkit.inventory.@Nullable InventoryHolder getOwner() {
+-        return getOwner(true);
++        return getOwner(io.hytoko.GlobalConfiguration.getInstance().tileEntitySnapshotCreation); // BLOCKOUT - don't use snapshots for acquiring blockstate
+     }
+ 
+     public org.bukkit.inventory.@Nullable InventoryHolder getOwner(boolean useSnapshot) {

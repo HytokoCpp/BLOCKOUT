@@ -13,7 +13,7 @@ A Minecraft server core built for speed. World state is split into independent r
 - **Regionized ticking** — the world is partitioned into regions, each with its own tick loop and scheduler, so separate worlds and distant areas stop queueing on one main thread.
 - **Fast chunk system** — chunk loading, generation, ticking and delivery run through a balanced, executor-backed chunk system with explicit priorities, so players get chunks without stalling the tick.
 - **Reduced overhead** — specialized collections, cheaper tick paths for entities, block entities and block updates, faster random/tick bookkeeping, and native SIMD helpers for palette and bulk data work.
-- **Tunable configuration** — global and per-world YAML config (`config/canvas-server.yml`, `config/canvas-worlds.yml`, per-dimension `canvas-patch.yml`) for region sizing, ticking, mob caps, view distance and related limits.
+- **Tunable configuration** — global and per-world YAML config (`config/blockout-server.yml`, `config/blockout-worlds.yml`, per-dimension `blockout-patch.yml`) for region sizing, ticking, mob caps, view distance and related limits.
 - **Live diagnostics** — subcommands for profiling and tuning a running server: tick, region data, region bar, mob caps, world distance, max players and config reload.
 
 ## Requirements
@@ -39,14 +39,14 @@ Build a single distributable server jar:
 
 ```bash
 ./gradlew createPaperclipJar
-# -> canvas-server/build/libs/
+# -> blockout-server/build/libs/
 ```
 
 Run it: copy the jar `createPaperclipJar` produced into an empty directory (renamed here to `blockout.jar` for clarity) and start it.
 
 ```bash
 mkdir -p server && cd server
-cp ../canvas-server/build/libs/<jar> blockout.jar
+cp ../blockout-server/build/libs/<jar> blockout.jar
 java -Xms4G -Xmx4G -jar blockout.jar --nogui
 ```
 
@@ -58,16 +58,16 @@ Tests can be run on their own with `./gradlew test`.
 
 | Path | Contents |
 | --- | --- |
-| `canvas-server/` | Server implementation: hand-written sources, tests, tracked patch sets, bundled resources and notices |
-| `canvas-server/minecraft-patches/` | Patches against the server sources |
-| `canvas-server/paper-patches/` | Patches against the API and the server build scripts |
-| `canvas-api/` | Public API module: events, region and world interfaces, SIMD helpers |
+| `blockout-server/` | Server implementation: hand-written sources, tests, tracked patch sets, bundled resources and notices |
+| `blockout-server/minecraft-patches/` | Patches against the server sources |
+| `blockout-server/paper-patches/` | Patches against the API and the server build scripts |
+| `hytoko-api/` | Public API module: events, region and world interfaces, SIMD helpers |
 | `build-data/` | Access-transformer data and import lists used by the patch pipeline |
 | `scripts/` | Helper scripts for working with single-file patches |
 | `gradle/`, `gradlew`, `gradlew.bat` | Gradle wrapper |
 | `rbp.sh`, `pre_update.sh`, `prepare_for_patch_roulette.sh` | Patch maintenance tooling |
 | `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | Build, module and version configuration |
-| `canvas_title.png` | Project banner used in documentation |
+| `blockout_title.png` | Project banner used in documentation |
 
 The decompiled Minecraft sources are not committed. They are generated locally by applying the tracked patches, so edit patches and hand-written sources rather than generated files in `paper-api/` or `paper-server/`.
 
@@ -77,4 +77,4 @@ Early development. Internal APIs and configuration keys change without deprecati
 
 ## License
 
-No single top-level license applies to this tree: it combines components with different terms, and the license and notice files that came with those components are kept verbatim in `canvas-server/src/main/resources/META-INF/licenses/`. Read them before building, distributing or running binaries produced from this repository.
+No single top-level license applies to this tree: it combines components with different terms, and the license and notice files that came with those components are kept verbatim in `blockout-server/src/main/resources/META-INF/licenses/`. Read them before building, distributing or running binaries produced from this repository.

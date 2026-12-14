@@ -1,0 +1,129 @@
+--- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
+@@ -95,6 +_,7 @@
+         if (!this.tryLoadLootTable(input)) {
+             ContainerHelper.loadAllItems(input, this.items);
+         }
++        blockout$recomputeFullState(this); // BLOCKOUT - optimize hoppers
+ 
+         this.cooldownTime = input.getIntOr("TransferCooldown", -1);
+     }
+@@ -117,7 +_,11 @@
+     @Override
+     public ItemStack removeItem(final int slot, final int count) {
+         this.unpackLootTable(null);
+-        return ContainerHelper.removeItem(this.getItems(), slot, count);
++        // BLOCKOUT start - optimize hoppers
++        ItemStack retVal = ContainerHelper.removeItem(this.getItems(), slot, count);
++        blockout$recomputeFullState(this);
++        return retVal;
++        // BLOCKOUT end - optimize hoppers
+     }
+ 
+     @Override
+@@ -125,13 +_,24 @@
+         this.unpackLootTable(null);
+         this.getItems().set(slot, itemStack);
+         itemStack.limitSize(this.getMaxStackSize(itemStack));
++        blockout$recomputeFullState(this); // BLOCKOUT - optimize hoppers
+     }
+ 
+     @Override
+     public void setBlockState(final BlockState blockState) {
+         super.setBlockState(blockState);
+         this.facing = blockState.getValue(HopperBlock.FACING);
+-    }
++        blockout$recomputeFullState(this); // BLOCKOUT - optimize hoppers
++        // BLOCKOUT - TODO - optimize hoppers - cache is locked and run tick skip system through here?
++    }
++    // BLOCKOUT start - optimize hoppers
++
++    @Override
++    public void clearContent() {
++        super.clearContent();
++        blockout$recomputeFullState(this);
++    }
++    // BLOCKOUT end - optimize hoppers
+ 
+     @Override
+     protected Component getDefaultName() {
+@@ -156,8 +_,17 @@
+     private static final int HOPPER_EMPTY = 0;
+     private static final int HOPPER_HAS_ITEMS = 1;
+     private static final int HOPPER_IS_FULL = 2;
+-
+-    private static int getFullState(final HopperBlockEntity hopper) {
++    // BLOCKOUT start - optimize hoppers
++    private int fullState = -1;
++
++    @Override
++    public void setChanged() {
++        super.setChanged();
++        blockout$recomputeFullState(this);
++    }
++
++    private static void blockout$recomputeFullState(final HopperBlockEntity hopper) {
++    // BLOCKOUT end - optimize hoppers
+         hopper.unpackLootTable(null);
+ 
+         final List<ItemStack> hopperItems = hopper.items;
+@@ -174,18 +_,20 @@
+ 
+             if (!full) {
+                 // can't be full
+-                return HOPPER_HAS_ITEMS;
++                hopper.fullState = HOPPER_HAS_ITEMS; // BLOCKOUT - optimize hoppers
++                return; // BLOCKOUT - optimize hoppers
+             }
+ 
+             empty = false;
+ 
+             if (stack.getCount() != stack.getMaxStackSize()) {
+                 // can't be full or empty
+-                return HOPPER_HAS_ITEMS;
++                hopper.fullState = HOPPER_HAS_ITEMS; // BLOCKOUT - optimize hoppers
++                return; // BLOCKOUT - optimize hoppers
+             }
+         }
+ 
+-        return empty ? HOPPER_EMPTY : (full ? HOPPER_IS_FULL : HOPPER_HAS_ITEMS);
++        hopper.fullState = empty ? HOPPER_EMPTY : (full ? HOPPER_IS_FULL : HOPPER_HAS_ITEMS); // BLOCKOUT - optimize hoppers
+     }
+     // Paper end - Perf: Optimize Hoppers
+ 
+@@ -198,7 +_,8 @@
+ 
+         if (!entity.isOnCooldown() && state.getValue(HopperBlock.ENABLED)) {
+             boolean changed = false;
+-            final int fullState = getFullState(entity); // Paper - Perf: Optimize Hoppers
++            if (entity.fullState == -1) blockout$recomputeFullState(entity); // BLOCKOUT - optimize hoppers
++            final int fullState = entity.fullState; // Paper - Perf: Optimize Hoppers // BLOCKOUT - optimize hoppers
+             if (fullState != HOPPER_EMPTY) { // Paper - Perf: Optimize Hoppers
+                 changed = ejectItems(level, pos, entity);
+             }
+@@ -702,7 +_,7 @@
+         final boolean optimizeEntities
+     ) {
+         // Paper end - Perf: Optimize Hoppers
+-        Container result = getBlockContainer(level, pos, state);
++        Container result = state.hasBlockEntity() || state.getBlock() instanceof WorldlyContainerHolder ? getBlockContainer(level, pos, state) : null; // BLOCKOUT - optimize hoppers - if the block has no block entity, why check it
+         if (result == null && (!optimizeEntities || !level.paperConfig().hopper.ignoreOccludingBlocks || !state.getBukkitMaterial().isOccluding())) { // Paper - Perf: Optimize Hoppers
+             result = getEntityContainer(level, x, y, z);
+         }
+@@ -717,7 +_,7 @@
+             return worldlyContainerHolder.getContainer(state, level, pos);
+         } else if (state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Container container) {
+             if (container instanceof ChestBlockEntity && block instanceof ChestBlock chestBlock) {
+-                container = ChestBlock.getContainer(chestBlock, state, level, pos, true);
++                container = ChestBlock.blockout$getContainerForHoppers(chestBlock, state, level, pos, true, container); // BLOCKOUT - optimize hoppers
+             }
+ 
+             return container;
+@@ -777,6 +_,7 @@
+     @Override
+     protected void setItems(final NonNullList<ItemStack> items) {
+         this.items = items;
++        blockout$recomputeFullState(this); // BLOCKOUT - optimize hoppers
+     }
+ 
+     public static void entityInside(final Level level, final BlockPos pos, final BlockState blockState, final Entity entity, final HopperBlockEntity hopper) {

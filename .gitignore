@@ -20,6 +20,8 @@ logs/
 # Generated Minecraft sources
 paper-api/
 paper-server/
+/*/src/minecraft/
+/*/build.gradle.kts
 
 # OS
 .DS_Store

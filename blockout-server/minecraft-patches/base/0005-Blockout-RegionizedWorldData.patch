@@ -1,0 +1,139 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dueris <duerismc@gmail.com>
+Date: Fri, 19 Jun 2026 21:35:59 -0700
+Subject: [PATCH] BLOCKOUT RegionizedWorldData
+
+
+diff --git a/io/hytoko/threadedregions/BlockoutRegionizedWorldData.java b/io/hytoko/threadedregions/BlockoutRegionizedWorldData.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..dd06d415d7c6c8138be3cbf170f63d58ec581a1b
+--- /dev/null
++++ b/io/hytoko/threadedregions/BlockoutRegionizedWorldData.java
+@@ -0,0 +1,102 @@
++package io.hytoko.threadedregions;
++
++import io.hytoko.GlobalConfiguration;
++import io.hytoko.region.RegionTickData;
++import io.hytoko.world.RegionResourceBar;
++import io.hytoko.world.RegionizedRamBar;
++import io.hytoko.world.RegionizedTpsBar;
++import io.hytoko.world.chunk.NatureSpawnChunkMap;
++import io.papermc.paper.threadedregions.RegionizedWorldData;
++import io.papermc.paper.threadedregions.ThreadedRegionizer;
++import io.papermc.paper.threadedregions.TickRegionScheduler;
++import io.papermc.paper.threadedregions.TickRegions;
++import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
++import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
++import it.unimi.dsi.fastutil.longs.LongSet;
++import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.util.RandomSource;
++import net.minecraft.world.level.material.FlowingFluid;
++import org.bukkit.craftbukkit.CraftWorld;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@SuppressWarnings("unused")
++public class BlockoutRegionizedWorldData {
++    private static final RegionTickData.IRegionizedData<BlockoutRegionizedWorldData> BLOCKOUT_REGION_DATA = TickRegions.TickRegionData.createRegionizedDataApiHandle(
++        (regionTickData, world) -> new BlockoutRegionizedWorldData((TickRegions.TickRegionData) regionTickData, ((CraftWorld) world).getHandle()),
++        new RegionTickData.IRegionizedData.IRegionizedCallback<>() {
++            @Override
++            public void merge(
++                final BlockoutRegionizedWorldData from,
++                final BlockoutRegionizedWorldData into,
++                final long fromTickOffset
++            ) {
++                // no-op currently
++            }
++
++            @Override
++            public void split(
++                final BlockoutRegionizedWorldData from,
++                final int chunkToRegionShift,
++                final Long2ReferenceOpenHashMap<BlockoutRegionizedWorldData> regionToData,
++                final ReferenceOpenHashSet<BlockoutRegionizedWorldData> dataSet
++            ) {
++                // no-op currently
++            }
++        }
++    );
++
++    private final TickRegions.TickRegionData regionData;
++    private final ServerLevel level;
++    private final RegionizedWorldData worldData;
++
++    // natural spawn chunk optimizations from Leaf
++    public final NatureSpawnChunkMap natureSpawnChunkMap = new NatureSpawnChunkMap();
++    public final RandomSource simpleUnsafeLocalRandom = GlobalConfiguration.createFastRandom();
++
++    // tpsbar and rambar
++    public final RegionResourceBar tpsbar;
++    public final RegionResourceBar rambar;
++
++    // this is transient, from Leaf optimized flowing fluids
++    public LongSet slopeDistanceCacheVisited = new LongOpenHashSet(512);
++    public FlowingFluid.SlopeDistanceNodeDeque slopeDistanceCacheQueue = new FlowingFluid.SlopeDistanceNodeDeque();
++
++    public long projectilesLoadedTick = 0;
++    public long projectilesLoadedThisTick = 0;
++
++    private BlockoutRegionizedWorldData(final TickRegions.TickRegionData regionData, final ServerLevel level) {
++        this.regionData = regionData;
++        this.level = level;
++
++        final RegionizedWorldData worldData = TickRegionScheduler.getCurrentRegionizedWorldData();
++
++        this.tpsbar = new RegionizedTpsBar();
++        this.rambar = new RegionizedRamBar();
++
++        this.worldData = worldData;
++    }
++
++    @Nullable
++    public static BlockoutRegionizedWorldData getCurrentWorldData() {
++        final ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData>
++            region = TickRegionScheduler.getCurrentRegion();
++        if (region == null) {
++            return null;
++        }
++        return region.getData().getOrCreateFromIRegionizedData(BLOCKOUT_REGION_DATA);
++    }
++
++    public ServerLevel getLevel() {
++        return level;
++    }
++
++    public RegionizedWorldData getFoliaWorldData() {
++        return worldData;
++    }
++
++    public TickRegions.TickRegionData getRegionData() {
++        return regionData;
++    }
++}
+diff --git a/io/papermc/paper/threadedregions/RegionizedWorldData.java b/io/papermc/paper/threadedregions/RegionizedWorldData.java
+index d2de8519338fb6e9cd09d9c7b5d6ae895c0c0bef..5835ad2e156509a1aeed5f54e2fd428b25fbeaa2 100644
+--- a/io/papermc/paper/threadedregions/RegionizedWorldData.java
++++ b/io/papermc/paper/threadedregions/RegionizedWorldData.java
+@@ -329,6 +329,20 @@ public final class RegionizedWorldData {
+     };
+ 
+     public final ServerLevel world;
++    // BLOCKOUT start - blockout regionized data
++
++    // this is because I don't want to deal with an insane amount of diff constantly
++    // because of blockout adding a ton of regionized data
++
++    private io.hytoko.threadedregions.BlockoutRegionizedWorldData blockoutWorldData;
++
++    public io.hytoko.threadedregions.BlockoutRegionizedWorldData getBlockoutWorldData() {
++        if (this.blockoutWorldData == null) {
++            this.blockoutWorldData = io.hytoko.threadedregions.BlockoutRegionizedWorldData.getCurrentWorldData();
++        }
++        return blockoutWorldData;
++    }
++    // BLOCKOUT end - blockout regionized data
+ 
+     private RegionizedServer.WorldLevelData tickData;
+ 

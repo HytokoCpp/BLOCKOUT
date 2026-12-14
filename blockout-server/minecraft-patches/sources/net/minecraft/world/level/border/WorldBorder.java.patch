@@ -1,0 +1,72 @@
+--- a/net/minecraft/world/level/border/WorldBorder.java
++++ b/net/minecraft/world/level/border/WorldBorder.java
+@@ -392,6 +_,8 @@
+         WorldBorder.BorderExtent update();
+ 
+         VoxelShape getCollisionShape();
++        long blockout$getIdentifier(); // BLOCKOUT - optimize block entities
++        boolean blockout$isMoving(); // BLOCKOUT - optimize block entities
+     }
+ 
+     private class MovingBorderExtent implements WorldBorder.BorderExtent {
+@@ -415,6 +_,18 @@
+             this.size = size;
+             this.previousSize = size;
+         }
++        // BLOCKOUT start - optimize block entities
++
++        @Override
++        public long blockout$getIdentifier() {
++            return Long.MIN_VALUE;
++        }
++
++        @Override
++        public boolean blockout$isMoving() {
++            return true;
++        }
++        // BLOCKOUT end - optimize block entities
+ 
+         @Override
+         public double getMinX(final float deltaPartialTick) {
+@@ -643,7 +_,22 @@
+                 ),
+                 BooleanOp.ONLY_FIRST
+             );
+-        }
++        // BLOCKOUT start - optimize block entities
++            this.blockout$identifier = blockout$computeIdentifier(this.size, centerX, centerZ);
++        }
++        private long blockout$identifier;
++
++        private static long blockout$computeIdentifier(final double size, final double centerX, final double centerZ) {
++            long hash = 1469598103934665603L;
++            hash ^= Double.doubleToRawLongBits(size);
++            hash *= 1099511628211L;
++            hash ^= Double.doubleToRawLongBits(centerX);
++            hash *= 1099511628211L;
++            hash ^= Double.doubleToRawLongBits(centerZ);
++            hash *= 1099511628211L;
++            return hash;
++        }
++        // BLOCKOUT end - optimize block entities
+ 
+         @Override
+         public void onAbsoluteMaxSizeChange() {
+@@ -664,5 +_,17 @@
+         public VoxelShape getCollisionShape() {
+             return this.shape;
+         }
++        // BLOCKOUT start - optimize block entities
++
++        @Override
++        public long blockout$getIdentifier() {
++            return blockout$identifier;
++        }
++
++        @Override
++        public boolean blockout$isMoving() {
++            return false;
++        }
++        // BLOCKOUT end - optimize block entities
+     }
+ }

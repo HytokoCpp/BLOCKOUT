@@ -5,7 +5,7 @@ pluginManagement {
         mavenLocal()
         gradlePluginPortal()
         maven {
-            name = "canvasmc"
+            name = "hytoko"
             url = uri("https://maven.canvasmc.io/public")
         }
     }
@@ -17,8 +17,8 @@ plugins {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "Canvas"
-for (name in listOf("canvas-api", "canvas-server")) {
+rootProject.name = "BLOCKOUT"
+for (name in listOf("hytoko-api", "blockout-server")) {
     val projName = name.lowercase(Locale.ENGLISH)
     include(projName)
     findProject(":$projName")!!.projectDir = file(name)
@@ -34,12 +34,12 @@ rootDir.listFiles()
 
 gradle.lifecycle.beforeProject {
     val mcVersion = providers.gradleProperty("mcVersion").get().trim()
-    val canvasChannel = providers.gradleProperty("channel").get().trim()
-    val canvasBuildNumber = providers.environmentVariable("BUILD_NUMBER").orNull?.trim()?.toInt()
-    val versionString = if (canvasBuildNumber == null) {
+    val blockoutChannel = providers.gradleProperty("channel").get().trim()
+    val blockoutBuildNumber = providers.environmentVariable("BUILD_NUMBER").orNull?.trim()?.toInt()
+    val versionString = if (blockoutBuildNumber == null) {
         "$mcVersion.local-SNAPSHOT"
     } else {
-        "$mcVersion.build.$canvasBuildNumber-${canvasChannel.lowercase()}"
+        "$mcVersion.build.$blockoutBuildNumber-${blockoutChannel.lowercase()}"
     }
     version = versionString
 }

@@ -9,7 +9,7 @@ plugins {
 }
 
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
-val canvasMavenPublicUrl = "https://maven.canvasmc.io/public/"
+val hytokoMavenPublicUrl = "https://maven.canvasmc.io/public/"
 
 paperweight {
     filterPatches = false
@@ -19,18 +19,18 @@ paperweight {
 
         patchFile {
             path = "paper-server/build.gradle.kts"
-            outputFile = file("canvas-server/build.gradle.kts")
-            patchFile = file("canvas-server/build.gradle.kts.patch")
+            outputFile = file("blockout-server/build.gradle.kts")
+            patchFile = file("blockout-server/build.gradle.kts.patch")
         }
         patchFile {
             path = "paper-api/build.gradle.kts"
-            outputFile = file("canvas-api/build.gradle.kts")
-            patchFile = file("canvas-api/build.gradle.kts.patch")
+            outputFile = file("hytoko-api/build.gradle.kts")
+            patchFile = file("hytoko-api/build.gradle.kts.patch")
         }
         patchDir("paperApi") {
             upstreamPath = "paper-api"
             excludes = setOf("build.gradle.kts")
-            patchesDir = file("canvas-api/paper-patches")
+            patchesDir = file("hytoko-api/paper-patches")
             outputDir = file("paper-api")
         }
     }
@@ -49,7 +49,7 @@ subprojects {
     repositories {
         mavenCentral()
         maven(paperMavenPublicUrl)
-        maven(canvasMavenPublicUrl)
+        maven(hytokoMavenPublicUrl)
     }
 
     tasks.withType<JavaCompile>().configureEach {
@@ -82,7 +82,7 @@ subprojects {
     extensions.configure<PublishingExtension> {
         repositories {
             maven("https://maven.canvasmc.io/releases") {
-                name = "canvasmc"
+                name = "hytoko"
                 credentials {
                     username = providers.environmentVariable("PUBLISH_USER").orNull
                     password = providers.environmentVariable("PUBLISH_TOKEN").orNull
@@ -94,14 +94,14 @@ subprojects {
     if (project.name.endsWith("-debug") || project.name.endsWith("-plugin")) {
         apply(plugin = "xyz.jpenilla.resource-factory-paper-convention")
         dependencies {
-            compileOnly(rootProject.projects.canvasServer) {
+            compileOnly(rootProject.projects.blockoutServer) {
                 targetConfiguration = JavaPlugin.RUNTIME_ELEMENTS_CONFIGURATION_NAME
             }
         }
         extensions.configure<xyz.jpenilla.resourcefactory.paper.PaperPluginYaml> {
             apiVersion.set(providers.gradleProperty("apiVersion"))
             version = "SNAPSHOT-DEV"
-            authors = listOf("CanvasMC")
+            authors = listOf("Hytoko")
             foliaSupported = true
         }
 
@@ -113,5 +113,5 @@ subprojects {
 
 // patching scripts
 tasks.register("fixupMinecraftFilePatches") {
-    dependsOn(":canvas-server:fixupMinecraftSourcePatches")
+    dependsOn(":blockout-server:fixupMinecraftSourcePatches")
 }
