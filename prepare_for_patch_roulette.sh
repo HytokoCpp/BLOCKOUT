@@ -32,6 +32,6 @@ echo "=== Rebuilding applied Minecraft source patches as per-file patches ==="
 ./gradlew rebuildMinecraftSourcePatches --quiet
 
 echo "=== Pushing to Patch Roulette ==="
-./gradlew canvasPatchRoulettePush -Dpaperweight.debug=true --quiet
+./gradlew blockoutPatchRoulettePush -Dpaperweight.debug=true --quiet
 
 echo "=== DONE ==="
